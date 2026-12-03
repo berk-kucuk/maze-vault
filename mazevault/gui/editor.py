@@ -11,9 +11,9 @@ from mazevault.core import generator, items as itm, settings, totp
 from mazevault.core.items import Item
 from mazevault.core.vault import Session
 from mazevault.gui.chrome import button, label
-from mazevault.gui.glyphs import glyph
+from mazevault.gui.glyphs import glyph_pixmap
 from mazevault.gui.i18n import language, t
-from mazevault.gui.widgets import Clipboard, Dialog, PasswordEdit
+from mazevault.gui.widgets import Clipboard, Dialog, FieldGroup, PasswordEdit
 
 TYPE_NAME = {itm.TYPE_LOGIN: "new_login", itm.TYPE_CARD: "new_card",
              itm.TYPE_IDENTITY: "new_identity", itm.TYPE_NOTE: "new_note"}
@@ -256,7 +256,7 @@ class GeneratorDialog(Dialog):
             use = self.add_button(t("gen_use"), "get_lg", "check")
             use.clicked.connect(self._use)
         else:
-            done = self.add_button("OK", "get_lg")
+            done = self.add_button(t("btn_done"), "get_lg", "check")
             done.clicked.connect(self.accept)
         self._regen()
 
@@ -300,70 +300,129 @@ class PinDialog(Dialog):
 
 
 class SettingsDialog(Dialog):
+    """Sections of grouped rows: a caption, then one rounded container."""
+
     def __init__(self, window, session: Session | None):
         super().__init__(window, t("st_title"), 560)
         self.window_ = window
         self.session = session
         s = settings.load()
-        self.body.addWidget(label(t("st_language"), "field"))
-        row = QHBoxLayout()
+
+        lang = QWidget(objectName="segbox")
+        lang.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+        lang.setFixedHeight(32)
+        lh = QHBoxLayout(lang)
+        lh.setContentsMargins(2, 2, 2, 2)
+        lh.setSpacing(0)
         for code, text in (("en", "English"), ("tr", "Türkçe")):
             b = QPushButton(text, objectName="seg_on" if language() == code else "seg")
             b.setCursor(Qt.CursorShape.PointingHandCursor)
             b.clicked.connect(lambda _=False, c=code: (self.accept(), window.set_lang(c)))
-            row.addWidget(b)
-        row.addStretch(1)
-        self.body.addLayout(row)
+            lh.addWidget(b)
+        g = self._group(t("st_language"), first=True)
+        g.add(self._row("language", t("tip_language"), lang))
 
-        self.body.addSpacing(6)
-        self.body.addWidget(label(t("st_security"), "field"))
+        g = self._group(t("st_security"))
         self.autolock = self._combo([(0, t("st_never")), (1, t("st_minute")), (5, t("st_minutes", n=5)),
                                      (10, t("st_minutes", n=10)), (30, t("st_minutes", n=30)),
                                      (60, t("st_hour")), (240, t("st_hours", n=4))],
                                     s["auto_lock_minutes"], "auto_lock_minutes")
-        self._row(t("st_autolock"), self.autolock)
+        g.add(self._row("clock", t("st_autolock"), self.autolock))
         self.clip = self._combo([(0, t("st_never")), (10, t("st_seconds", n=10)), (30, t("st_seconds", n=30)),
                                  (60, t("st_seconds", n=60)), (120, t("st_seconds", n=120))],
                                 s["clipboard_seconds"], "clipboard_seconds")
-        self._row(t("st_clipboard"), self.clip)
-        for key, text in (("lock_on_screen_lock", "st_screenlock"), ("lock_on_sleep", "st_sleep")):
-            c = QCheckBox(t(text))
+        g.add(self._row("copy", t("st_clipboard"), self.clip))
+        for key, text, icon in (("lock_on_screen_lock", "st_screenlock", "monitor"),
+                                ("lock_on_sleep", "st_sleep", "lock")):
+            c = QCheckBox()
             c.setChecked(s[key])
+            c.setCursor(Qt.CursorShape.PointingHandCursor)
             c.toggled.connect(lambda v, k=key: settings.save(**{k: bool(v)}))
-            self.body.addWidget(c)
+            g.add(self._row(icon, t(text), c, buddy=c))
 
         if session is not None:
-            self.body.addSpacing(6)
-            self.body.addWidget(label(t("st_pin"), "field"))
-            self.body.addWidget(label(t("st_pin_sub"), "hint", wrap=True))
-            pr = QHBoxLayout()
+            g = self._group(t("st_pin"))
+            pr = QWidget(objectName="fieldrow")
+            pv = QVBoxLayout(pr)
+            pv.setContentsMargins(16, 12, 12, 12)
+            pv.setSpacing(10)
+            pv.addWidget(label(t("st_pin_sub"), "hint", wrap=True))
+            ph = QHBoxLayout()
+            ph.setSpacing(6)
             setb = button(t("st_pin_change") if session.has_pin else t("st_pin_set"), "secondary", "pin")
             setb.clicked.connect(self._set_pin)
-            pr.addWidget(setb)
+            ph.addWidget(setb)
             if session.has_pin:
                 rm = button(t("st_pin_remove"), "ghost", "trash")
                 rm.clicked.connect(self._remove_pin)
-                pr.addWidget(rm)
-            pr.addStretch(1)
-            self.body.addLayout(pr)
-            self.body.addSpacing(6)
-            self.body.addWidget(label(t("st_account"), "field"))
+                ph.addWidget(rm)
+            ph.addStretch(1)
+            pv.addLayout(ph)
+            g.add(pr)
+
+            g = self._group(t("st_account"))
             info = session.info
             where = t("st_server", url=info.server.web) if info.server else \
                 t("st_local", path=str(info.dir / "vault.json"))
-            self.body.addWidget(label(f"{info.email if info.mode == 'server' else info.name}", "title"))
-            self.body.addWidget(label(where, "path", wrap=True))
+            acc = QWidget(objectName="fieldrow")
+            ah = QHBoxLayout(acc)
+            ah.setContentsMargins(16, 12, 12, 12)
+            ah.setSpacing(12)
+            tile = QLabel(objectName="icontile")
+            tile.setFixedSize(40, 40)
+            tile.setAlignment(Qt.AlignmentFlag.AlignCenter)
+            tile.setPixmap(glyph_pixmap("server" if info.mode == "server" else "laptop", 18))
+            ah.addWidget(tile, 0, Qt.AlignmentFlag.AlignTop)
+            av = QVBoxLayout()
+            av.setSpacing(2)
+            av.addWidget(label(info.email if info.mode == "server" else info.name, "title"))
+            path = label(where, "path", wrap=True)
+            path.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+            av.addWidget(path)
+            ah.addLayout(av, 1)
             if info.mode == "server":
                 so = button(t("st_signout"), "ghost", "logout")
                 so.clicked.connect(lambda: (self.accept(), window.sign_out()))
-                self.body.addWidget(so, 0, Qt.AlignmentFlag.AlignLeft)
-        self.body.addSpacing(8)
+                ah.addWidget(so, 0, Qt.AlignmentFlag.AlignVCenter)
+            g.add(acc)
+        self.body.addSpacing(6)
         self.body.addWidget(label(t("st_about", ver=__version__), "hint"))
-        ok = self.add_button("OK", "get_lg", "check")
+        ok = self.add_button(t("btn_done"), "get_lg", "check")
         ok.clicked.connect(self.accept)
+
+    def _group(self, caption: str, first: bool = False) -> FieldGroup:
+        if not first:
+            self.body.addSpacing(8)
+        self.body.addWidget(label(caption, "section"))
+        g = FieldGroup()
+        self.body.addWidget(g)
+        return g
+
+    def _row(self, icon: str, text: str, w: QWidget, wrap: bool = False,
+             buddy: QCheckBox | None = None) -> QWidget:
+        row = QWidget(objectName="fieldrow")
+        h = QHBoxLayout(row)
+        h.setContentsMargins(16, 10, 12, 10)
+        h.setSpacing(12)
+        ic = QLabel()
+        ic.setPixmap(glyph_pixmap(icon, 17, "#9a9aa0"))
+        h.addWidget(ic, 0, Qt.AlignmentFlag.AlignTop if wrap else Qt.AlignmentFlag.AlignVCenter)
+        lb = label(text, "hint" if wrap else "body", wrap=True)
+        h.addWidget(lb, 1)
+        if buddy is not None:
+            # The whole row toggles the checkbox, not only the small square.
+            row.setCursor(Qt.CursorShape.PointingHandCursor)
+            row.mouseReleaseEvent = lambda ev: buddy.toggle() \
+                if ev.button() == Qt.MouseButton.LeftButton else None
+        if isinstance(w, QComboBox):
+            w.setMinimumWidth(170)
+            w.setFixedHeight(36)
+        h.addWidget(w, 0, Qt.AlignmentFlag.AlignVCenter)
+        return row
 
     def _combo(self, options, current, key) -> QComboBox:
         c = QComboBox()
+        c.setCursor(Qt.CursorShape.PointingHandCursor)
         for v, text in options:
             c.addItem(text, v)
         best = min(range(len(options)), key=lambda i: abs(options[i][0] - current))
@@ -371,13 +430,6 @@ class SettingsDialog(Dialog):
         c.currentIndexChanged.connect(lambda _i: (settings.save(**{key: int(c.currentData())}),
                                                   self.window_.settings_changed()))
         return c
-
-    def _row(self, text: str, w: QWidget) -> None:
-        r = QHBoxLayout()
-        r.addWidget(label(text, "tagline"), 1)
-        w.setMinimumWidth(170)
-        r.addWidget(w)
-        self.body.addLayout(r)
 
     def _set_pin(self) -> None:
         if PinDialog(self, self.session).exec():

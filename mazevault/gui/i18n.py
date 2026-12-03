@@ -10,7 +10,7 @@ STRINGS: dict[str, dict[str, str]] = {
     "en": {
         "bug_body": "This was a bug, not something you did. Nothing was deleted; the details are in the system journal.",
         "tip_minimize": "Minimize", "tip_maximize": "Maximize / Restore", "tip_close": "Close",
-        "tip_settings": "Settings", "tip_language": "Language", "tip_lock": "Lock (Ctrl+L)",
+        "tip_more": "More actions", "btn_done": "Done", "tip_settings": "Settings", "tip_language": "Language", "tip_lock": "Lock (Ctrl+L)",
         "tip_sync": "Sync now (F5)", "tip_generator": "Password generator (Ctrl+G)",
         # welcome
         "eyebrow": "PASSWORD MANAGER",
@@ -183,7 +183,7 @@ STRINGS: dict[str, dict[str, str]] = {
     "tr": {
         "bug_body": "Bu bir hataydı, senin yaptığın bir şey değil. Hiçbir şey silinmedi; ayrıntılar sistem günlüğünde.",
         "tip_minimize": "Küçült", "tip_maximize": "Büyüt / Geri al", "tip_close": "Kapat",
-        "tip_settings": "Ayarlar", "tip_language": "Dil", "tip_lock": "Kilitle (Ctrl+L)",
+        "tip_more": "Diğer işlemler", "btn_done": "Tamam", "tip_settings": "Ayarlar", "tip_language": "Dil", "tip_lock": "Kilitle (Ctrl+L)",
         "tip_sync": "Şimdi senkronize et (F5)", "tip_generator": "Şifre üretici (Ctrl+G)",
         "eyebrow": "ŞİFRE YÖNETİCİSİ",
         "hero_title": "Tüm şifrelerin,\ntek bir yerde mühürlü.",

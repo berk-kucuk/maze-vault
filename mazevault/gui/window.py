@@ -97,27 +97,36 @@ class MainWindow(QMainWindow):
         h.addWidget(label("MAZE VAULT", "wordmark"))
         h.addStretch(1)
         self._tools = []
-        for icon, tip, fn in (("sync", "tip_sync", self.sync), ("dice", "tip_generator", self.generator),
-                              ("lock", "tip_lock", self.lock)):
+        def tool(icon: str, tip: str, fn) -> QPushButton:
             b = QPushButton(objectName="win_btn")
-            b.setIcon(glyph(icon, 16, "#9a9aa0"))
-            b.setIconSize(QSize(16, 16))
+            b.setIcon(glyph(icon, 17, "#9a9aa0"))
+            b.setIconSize(QSize(17, 17))
             b.setToolTip(t(tip))
+            b.setCursor(Qt.CursorShape.PointingHandCursor)
             b.clicked.connect(fn)
             h.addWidget(b)
-            self._tools.append((icon, b))
+            return b
+
+        for icon, tip, fn in (("sync", "tip_sync", self.sync), ("dice", "tip_generator", self.generator),
+                              ("lock", "tip_lock", self.lock)):
+            self._tools.append((icon, tool(icon, tip, fn)))
+        h.addSpacing(6)
+        seg = QWidget(objectName="segbox")
+        seg.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+        seg.setFixedHeight(32)
+        seg.setToolTip(t("tip_language"))
+        sh = QHBoxLayout(seg)
+        sh.setContentsMargins(2, 2, 2, 2)
+        sh.setSpacing(0)
         for code, text in (("en", "EN"), ("tr", "TR")):
             b = QPushButton(text, objectName="seg_on" if language() == code else "seg")
             b.setCursor(Qt.CursorShape.PointingHandCursor)
             b.setToolTip(t("tip_language"))
             b.clicked.connect(lambda _=False, c=code: self.set_lang(c))
-            h.addWidget(b)
-        gear = QPushButton(objectName="win_btn")
-        gear.setIcon(glyph("gear", 16, "#9a9aa0"))
-        gear.setIconSize(QSize(16, 16))
-        gear.setToolTip(t("tip_settings"))
-        gear.clicked.connect(self.open_settings)
-        h.addWidget(gear)
+            sh.addWidget(b)
+        h.addWidget(seg, 0, Qt.AlignmentFlag.AlignVCenter)
+        h.addSpacing(6)
+        tool("gear", "tip_settings", self.open_settings)
         sep = QFrame(objectName="vline")
         sep.setFixedSize(1, 22)
         h.addWidget(sep)

@@ -19,10 +19,12 @@ from mazevault.gui.glass import GlassFrame
 from mazevault.gui.glyphs import glyph, glyph_pixmap
 from mazevault.gui.i18n import t
 from mazevault.gui.pill import Pill
-from mazevault.gui.widgets import Clipboard, Ring
+from mazevault.gui.widgets import Clipboard, FieldGroup, Ring
 
 TYPE_ICON = {itm.TYPE_LOGIN: "globe", itm.TYPE_NOTE: "note", itm.TYPE_CARD: "card",
              itm.TYPE_IDENTITY: "user", itm.TYPE_SSH_KEY: "key"}
+TYPE_LABEL = {itm.TYPE_LOGIN: "new_login", itm.TYPE_NOTE: "new_note", itm.TYPE_CARD: "new_card",
+              itm.TYPE_IDENTITY: "new_identity", itm.TYPE_SSH_KEY: "nav_ssh"}
 NAV_TYPES = [("login", itm.TYPE_LOGIN, "nav_login"), ("card", itm.TYPE_CARD, "nav_card"),
              ("identity", itm.TYPE_IDENTITY, "nav_identity"), ("note", itm.TYPE_NOTE, "nav_note"),
              ("ssh", itm.TYPE_SSH_KEY, "nav_ssh")]
@@ -81,12 +83,19 @@ class Sidebar(QWidget):
             counts[key] = sum(1 for i in live if i.type == typ)
 
         def nav(key: str, icon: str, text: str, n: int | None = None) -> None:
-            b = QPushButton(text, objectName="nav_on" if key == self.current else "nav")
-            b.setIcon(glyph(icon, 16, "#000000" if key == self.current else "#bdbdc2"))
+            on = key == self.current
+            b = QPushButton(f" {text}", objectName="nav_on" if on else "nav")
+            b.setIcon(glyph(icon, 16, "#000000" if on else "#bdbdc2"))
             b.setIconSize(QSize(16, 16))
             b.setCursor(Qt.CursorShape.PointingHandCursor)
-            if n is not None:
-                b.setText(f"{text}   {n}" if n else text)
+            if n:
+                # The count sits at the right edge, out of the way of the name.
+                row = QHBoxLayout(b)
+                row.setContentsMargins(0, 0, 10, 0)
+                row.addStretch(1)
+                c = label(str(n), "navcount_on" if on else "navcount")
+                c.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, True)
+                row.addWidget(c)
             b.clicked.connect(lambda _=False, k=key: self._pick(k))
             if key.startswith("folder:"):
                 fid = key.split(":", 1)[1]
@@ -95,33 +104,34 @@ class Sidebar(QWidget):
                     lambda pos, f=fid, w=b: self.folder_menu.emit(f, w.mapToGlobal(pos)))
             self.v.addWidget(b)
 
-        self.v.addWidget(label(t("nav_vault"), "section"))
-        nav("all", "vault", t("nav_all"), counts["all"])
+        self.v.addWidget(label(t("nav_vault"), "navsection"))
+        nav("all", "all", t("nav_all"), counts["all"])
         nav("fav", "star", t("nav_fav"), counts["fav"])
-        self.v.addSpacing(10)
-        self.v.addWidget(label(t("nav_types"), "section"))
+        self.v.addSpacing(14)
+        self.v.addWidget(label(t("nav_types"), "navsection"))
         for key, typ, text in NAV_TYPES:
             if key == "ssh" and not counts["ssh"]:
                 continue
             nav(key, TYPE_ICON[typ], t(text), counts[key])
-        self.v.addSpacing(10)
+        self.v.addSpacing(14)
         head = QHBoxLayout()
-        head.addWidget(label(t("nav_folders"), "section"), 1)
+        head.addWidget(label(t("nav_folders"), "navsection"), 1)
         self.add_folder = QPushButton(objectName="mini")
-        self.add_folder.setIcon(glyph("plus", 14, "#9a9aa0"))
-        self.add_folder.setFixedSize(24, 24)
+        self.add_folder.setIcon(glyph("folder_plus", 15, "#9a9aa0"))
+        self.add_folder.setIconSize(QSize(15, 15))
+        self.add_folder.setFixedSize(26, 26)
         self.add_folder.setToolTip(t("fd_new"))
         self.add_folder.setCursor(Qt.CursorShape.PointingHandCursor)
         hw = QWidget()
         hw.setLayout(head)
-        head.setContentsMargins(0, 0, 0, 0)
+        head.setContentsMargins(0, 0, 4, 0)
         head.addWidget(self.add_folder)
         self.v.addWidget(hw)
         for fid, name in sorted(session.folders.items(), key=lambda kv: kv[1].lower()):
             n = sum(1 for i in live if i.folder_id == fid)
             nav(f"folder:{fid}", "folder", name, n)
         nav("folder:", "folder", t("nav_nofolder"), sum(1 for i in live if not i.folder_id))
-        self.v.addSpacing(10)
+        self.v.addSpacing(14)
         nav("trash", "trash", t("nav_trash"), counts["trash"])
         self.v.addStretch(1)
         self.v.addWidget(self.footer)
@@ -151,14 +161,18 @@ class RowDelegate(QStyledItemDelegate):
             p.setBrush(bg)
             p.drawRoundedRect(r.adjusted(4, 2, -4, -2), 10, 10)
         icon = "warn" if it.damaged else TYPE_ICON.get(it.type, "note")
-        p.drawPixmap(r.left() + 16, r.top() + (self.H - 20) // 2,
-                     glyph_pixmap(icon, 20, "#f2f2f4" if selected else "#9a9aa0"))
+        tile = QRect(r.left() + 12, r.top() + (self.H - 34) // 2, 34, 34)
+        p.setPen(Qt.PenStyle.NoPen)
+        p.setBrush(QColor(255, 255, 255, 22 if selected else 12))
+        p.drawRoundedRect(tile, 9, 9)
+        p.drawPixmap(tile.left() + 8, tile.top() + 8,
+                     glyph_pixmap(icon, 18, "#f2f2f4" if selected else "#a8a8ae"))
         f = QFont(option.font)
         f.setPixelSize(13)
         f.setBold(True)
         p.setFont(f)
         p.setPen(QColor("#f2f2f4"))
-        text_r = QRect(r.left() + 50, r.top() + 9, r.width() - 84, 20)
+        text_r = QRect(r.left() + 58, r.top() + 9, r.width() - 92, 20)
         name = it.name or "—"
         p.drawText(text_r, Qt.AlignmentFlag.AlignVCenter,
                    p.fontMetrics().elidedText(name, Qt.TextElideMode.ElideRight, text_r.width()))
@@ -166,11 +180,11 @@ class RowDelegate(QStyledItemDelegate):
         f.setPixelSize(11)
         p.setFont(f)
         p.setPen(QColor("#8f8f95"))
-        sub_r = QRect(r.left() + 50, r.top() + 29, r.width() - 84, 18)
+        sub_r = QRect(r.left() + 58, r.top() + 29, r.width() - 92, 18)
         p.drawText(sub_r, Qt.AlignmentFlag.AlignVCenter,
                    p.fontMetrics().elidedText(subtitle(it), Qt.TextElideMode.ElideRight, sub_r.width()))
         if it.favorite:
-            p.drawPixmap(r.right() - 30, r.top() + (self.H - 14) // 2, glyph_pixmap("star_on", 14, "#bdbdc2"))
+            p.drawPixmap(r.right() - 30, r.top() + (self.H - 14) // 2, glyph_pixmap("star_on", 13, "#8f8f95"))
         p.restore()
 
 
@@ -185,11 +199,11 @@ class FieldRow(QWidget):
         self._shown = not secret
         self._flash = flash
         h = QHBoxLayout(self)
-        h.setContentsMargins(14, 8, 8, 8)
-        h.setSpacing(6)
+        h.setContentsMargins(16, 10, 10, 10)
+        h.setSpacing(4)
         v = QVBoxLayout()
-        v.setSpacing(2)
-        v.addWidget(label(title, "field"))
+        v.setSpacing(3)
+        v.addWidget(label(title, "fieldcap"))
         self.val = label("", "fieldval_mono" if (mono or secret) else "fieldval", wrap=not secret)
         self.val.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse
                                          if not secret else Qt.TextInteractionFlag.NoTextInteraction)
@@ -237,10 +251,11 @@ class TotpRow(QWidget):
         except totp.TotpError:
             self._t = None
         h = QHBoxLayout(self)
-        h.setContentsMargins(14, 8, 8, 8)
+        h.setContentsMargins(16, 10, 10, 10)
+        h.setSpacing(8)
         v = QVBoxLayout()
-        v.setSpacing(2)
-        v.addWidget(label(t("d_totp"), "field"))
+        v.setSpacing(3)
+        v.addWidget(label(t("d_totp"), "fieldcap"))
         self.code = label("", "totp")
         v.addWidget(self.code)
         h.addLayout(v, 1)
@@ -248,7 +263,9 @@ class TotpRow(QWidget):
         h.addWidget(self.ring)
         b = QPushButton(objectName="mini")
         b.setIcon(glyph("copy", 15, "#bdbdc2"))
+        b.setIconSize(QSize(15, 15))
         b.setFixedSize(32, 32)
+        b.setCursor(Qt.CursorShape.PointingHandCursor)
         b.setToolTip(t("btn_copy"))
         b.clicked.connect(self._copy)
         h.addWidget(b)
@@ -314,11 +331,20 @@ class DetailPane(QScrollArea):
         v.setContentsMargins(22, 20, 22, 20)
         v.setSpacing(10)
         head = QHBoxLayout()
-        ic = QLabel()
-        ic.setPixmap(glyph_pixmap(TYPE_ICON.get(it.type, "note"), 24))
+        head.setSpacing(8)
+        ic = QLabel(objectName="icontile")
+        ic.setFixedSize(46, 46)
+        ic.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        ic.setPixmap(glyph_pixmap("warn" if it.damaged else TYPE_ICON.get(it.type, "note"), 22))
         head.addWidget(ic)
-        head.addSpacing(4)
-        head.addWidget(label(it.name or "—", "detail_title", wrap=True), 1)
+        head.addSpacing(6)
+        tv = QVBoxLayout()
+        tv.setSpacing(1)
+        tv.addWidget(label(it.name or "—", "detail_title", wrap=True))
+        kind = t(TYPE_LABEL.get(it.type, "new_note"))
+        folder = self.page.session.folders.get(it.folder_id or "", "")
+        tv.addWidget(label(f"{kind}  ·  {folder}" if folder else kind, "detail_sub"))
+        head.addLayout(tv, 1)
         flash = self.page.flash
         if it.deleted:
             rs = button(t("btn_restore"), "secondary", "restore")
@@ -330,6 +356,8 @@ class DetailPane(QScrollArea):
         else:
             star = QPushButton(objectName="mini")
             star.setIcon(glyph("star_on" if it.favorite else "star", 16, "#f2f2f4"))
+            star.setIconSize(QSize(16, 16))
+            star.setCursor(Qt.CursorShape.PointingHandCursor)
             star.setFixedSize(34, 34)
             star.setToolTip(t("fav_remove" if it.favorite else "fav_add"))
             star.setEnabled(it.editable)
@@ -341,10 +369,14 @@ class DetailPane(QScrollArea):
             head.addWidget(ed)
             more = QPushButton(objectName="mini")
             more.setIcon(glyph("more", 16))
+            more.setIconSize(QSize(16, 16))
+            more.setCursor(Qt.CursorShape.PointingHandCursor)
+            more.setToolTip(t("tip_more"))
             more.setFixedSize(34, 34)
             more.clicked.connect(lambda: self._more(it, more))
             head.addWidget(more)
         v.addLayout(head)
+        v.addSpacing(6)
         if it.damaged:
             v.addWidget(self._banner("warn", t("damaged")))
         elif not it.editable:
@@ -353,10 +385,24 @@ class DetailPane(QScrollArea):
             v.addWidget(self._banner("history", t("conflict")))
 
         s = it.section()
+        group: list[FieldGroup] = []
+
+        def new_group(caption: str | None = None) -> None:
+            if caption:
+                v.addSpacing(6)
+                v.addWidget(label(caption, "section"))
+            g = FieldGroup()
+            v.addWidget(g)
+            group[:] = [g]
+
+        def add(w: QWidget) -> None:
+            if not group:
+                new_group()
+            group[0].add(w)
 
         def row(title: str, value: str | None, **kw) -> None:
             if value:
-                v.addWidget(FieldRow(title, value, flash=flash, **kw))
+                add(FieldRow(title, value, flash=flash, **kw))
 
         if it.type == itm.TYPE_LOGIN:
             row(t("d_username"), s.get("username"))
@@ -364,7 +410,7 @@ class DetailPane(QScrollArea):
             if s.get("totp"):
                 tr = TotpRow(s["totp"], flash)
                 self._totp.append(tr)
-                v.addWidget(tr)
+                add(tr)
             for u in s.get("uris") or []:
                 uri = u.get("uri") or ""
                 link = uri if uri.startswith(("http://", "https://")) else None
@@ -397,17 +443,17 @@ class DetailPane(QScrollArea):
             row(t("d_private"), s.get("privateKey"), secret=True)
         notes = it.data.get("notes")
         if notes:
-            v.addWidget(FieldRow(t("d_notes"), notes, flash=flash))
+            if group:
+                new_group()
+            add(FieldRow(t("d_notes"), notes, flash=flash))
         fields = [f for f in it.data.get("fields") or [] if f.get("name") or f.get("value")]
         if fields:
-            v.addSpacing(4)
-            v.addWidget(label(t("d_fields"), "section"))
+            new_group(t("d_fields").upper())
             for f in fields:
                 row(f.get("name") or "—", f.get("value") or "", secret=int(f.get("type") or 0) == 1)
         hist = [h for h in it.data.get("passwordHistory") or [] if h.get("password")]
         if hist:
-            v.addSpacing(4)
-            v.addWidget(label(f"{t('d_history')}  ·  {len(hist)}", "section"))
+            new_group(f"{t('d_history').upper()}  ·  {len(hist)}")
             for h in hist:
                 row(_date(h.get("lastUsedDate") or ""), h.get("password"), secret=True)
         v.addSpacing(6)
@@ -469,7 +515,7 @@ class VaultPage(QWidget):
 
         mid = QWidget(objectName="listpane")
         mid.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
-        mid.setFixedWidth(340)
+        mid.setFixedWidth(356)
         mv = QVBoxLayout(mid)
         mv.setContentsMargins(10, 12, 10, 10)
         mv.setSpacing(8)
@@ -575,6 +621,6 @@ class VaultPage(QWidget):
             a = m.addAction(glyph(TYPE_ICON[typ], 16), t(key))
             a.triggered.connect(lambda _=False, ty=typ: self.request.emit("new", ty))
         m.addSeparator()
-        a = m.addAction(glyph("folder", 16), t("new_folder"))
+        a = m.addAction(glyph("folder_plus", 16), t("new_folder"))
         a.triggered.connect(lambda: self.request.emit("new_folder", None))
         m.exec(self.new.mapToGlobal(self.new.rect().bottomLeft()))

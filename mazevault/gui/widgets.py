@@ -7,7 +7,7 @@ from typing import Any, Callable
 
 from PyQt6.QtCore import QMimeData, QRectF, QSize, QTimer, Qt, pyqtSignal
 from PyQt6.QtGui import QAction, QColor, QPainter, QPen
-from PyQt6.QtWidgets import (QApplication, QCheckBox, QComboBox, QDialog, QGridLayout,
+from PyQt6.QtWidgets import (QApplication, QCheckBox, QComboBox, QDialog, QFrame, QGridLayout,
                              QHBoxLayout, QLabel, QLineEdit, QPushButton, QRadioButton,
                              QSpinBox, QVBoxLayout, QWidget)
 
@@ -280,6 +280,31 @@ class TextDialog(Dialog):
             return
         self.value = v
         self.accept()
+
+
+# ── grouped rows ─────────────────────────────────────────────────────────────
+class FieldGroup(QWidget):
+    """Rows in one rounded container, split by hairlines — reads as one
+    record instead of a stack of separate boxes."""
+
+    def __init__(self):
+        super().__init__(objectName="fieldgroup")
+        self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+        self.v = QVBoxLayout(self)
+        self.v.setContentsMargins(0, 2, 0, 2)
+        self.v.setSpacing(0)
+        self.rows = 0
+
+    def add(self, w: QWidget) -> None:
+        if self.rows:
+            sep = QFrame(objectName="hsep")
+            sep.setFixedHeight(1)
+            wrap = QHBoxLayout()
+            wrap.setContentsMargins(16, 0, 0, 0)
+            wrap.addWidget(sep)
+            self.v.addLayout(wrap)
+        self.v.addWidget(w)
+        self.rows += 1
 
 
 # ── PIN pad ──────────────────────────────────────────────────────────────────

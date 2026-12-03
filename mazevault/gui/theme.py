@@ -140,7 +140,10 @@ QLabel#big_title {{ font-size: 32px; font-weight: 800; letter-spacing: -0.5px; }
 QLabel#tagline {{ color: #8f8f95; font-size: 12px; }}
 QLabel#detail_tagline {{ color: #c4c4ca; font-size: 16px; }}
 QLabel#section {{
-    color: {label}; font-size: 10px; font-weight: bold; letter-spacing: 2px;
+    color: {label}; font-size: 10px; font-weight: bold; letter-spacing: 1.8px;
+}}
+QLabel#navsection {{
+    color: #6f6f75; font-size: 10px; font-weight: bold; letter-spacing: 1.6px; padding: 0 10px 4px 10px;
 }}
 QLabel#meta {{ color: {label}; font-size: 11px; }}
 QLabel#stat {{ font-size: 16px; font-weight: 700; }}
@@ -220,6 +223,9 @@ QRadioButton::indicator {{ border-radius: 9px; }}
 QCheckBox::indicator:checked, QRadioButton::indicator:checked {{
     background: #f2f2f4; border-color: #f2f2f4;
 }}
+QCheckBox::indicator:checked {{ image: url("{checkmark}"); }}
+QRadioButton::indicator:checked {{ background: qradialgradient(cx:0.5, cy:0.5, radius:0.5, fx:0.5, fy:0.5,
+    stop:0 #000000, stop:0.38 #000000, stop:0.45 #f2f2f4, stop:1 #f2f2f4); }}
 QCheckBox::indicator:hover, QRadioButton::indicator:hover {{ border-color: rgba(255, 255, 255, 0.6); }}
 
 QComboBox {{
@@ -227,10 +233,13 @@ QComboBox {{
     border: 1px solid rgba(255, 255, 255, 0.12);
     border-radius: 10px;
     padding: 0 12px;
-    min-height: 34px;
+    min-height: 36px;
 }}
 QComboBox:hover {{ border-color: rgba(255, 255, 255, 0.28); }}
-QComboBox::drop-down {{ border: none; width: 22px; }}
+QComboBox:on {{ border-color: rgba(255, 255, 255, 0.42); }}
+QComboBox::drop-down {{ border: none; width: 30px; subcontrol-origin: padding; subcontrol-position: center right; }}
+QComboBox::down-arrow {{ image: url("{chevron}"); width: 14px; height: 14px; }}
+QComboBox::down-arrow:on {{ image: url("{chevron_on}"); }}
 QComboBox QAbstractItemView {{
     background-color: #0e0e0f; border: 1px solid rgba(255, 255, 255, 0.14);
     selection-background-color: #f2f2f4; selection-color: #000000; outline: none; padding: 4px;
@@ -242,7 +251,9 @@ QMenu {{
     border-radius: 12px;
     padding: 6px;
 }}
-QMenu::item {{ padding: 8px 18px 8px 12px; border-radius: 8px; color: {text}; }}
+QMenu::item {{ padding: 8px 22px 8px 10px; border-radius: 8px; color: {text}; }}
+QMenu::right-arrow {{ image: url("{chevron_right}"); width: 12px; height: 12px; margin-right: 8px; }}
+QMenu::indicator:checked {{ image: url("{check_menu}"); width: 14px; height: 14px; margin-left: 8px; }}
 QMenu::item:selected {{ background-color: rgba(255, 255, 255, 0.10); }}
 QMenu::item:disabled {{ color: {text_dim}; }}
 QMenu::icon {{ padding-left: 8px; }}
@@ -278,7 +289,8 @@ QPushButton#seg:hover {{ color: {text}; background-color: rgba(255, 255, 255, 0.
 QPushButton#seg_on {{ background-color: #f2f2f4; border: 1px solid #f2f2f4; color: #000000; }}
 
 QLabel#dlg_title {{ font-size: 18px; font-weight: 700; letter-spacing: -0.2px; }}
-QLabel#field {{ color: #8f8f95; font-size: 10px; font-weight: bold; letter-spacing: 1.8px; }}
+QLabel#field {{ color: #8f8f95; font-size: 10px; font-weight: bold; letter-spacing: 1.4px; }}
+QLabel#fieldcap {{ color: #8a8a90; font-size: 11px; font-weight: 500; }}
 QLabel#error {{ color: #ffffff; font-size: 12px; font-weight: 600; }}
 QLabel#hint {{ color: #8a8a8a; font-size: 11px; }}
 QLabel#recovery {{
@@ -308,7 +320,7 @@ QWidget#trashrow {{ border-top: 1px solid rgba(255, 255, 255, 0.06); }}
 QWidget#sidebar {{ background-color: rgba(0, 0, 0, 0.55); border-right: 1px solid rgba(255, 255, 255, 0.05); }}
 QWidget#listpane {{ background-color: rgba(0, 0, 0, 0.35); border-right: 1px solid rgba(255, 255, 255, 0.05); }}
 QPushButton#nav, QPushButton#nav_on {{
-    text-align: left; padding: 0 12px; min-height: 34px; max-height: 34px;
+    text-align: left; padding: 0 10px; min-height: 34px; max-height: 34px;
     border-radius: 10px; border: 1px solid transparent; font-size: 13px;
 }}
 QPushButton#nav {{ background: transparent; color: #c4c4ca; }}
@@ -321,10 +333,25 @@ QPushButton#mini:hover {{ background-color: rgba(255, 255, 255, 0.10); border-co
 QPushButton#mini:disabled {{ background: transparent; }}
 QListWidget#itemlist {{ background: transparent; border: none; outline: none; }}
 QListWidget#itemlist::item {{ border: none; }}
-QWidget#fieldrow {{
+QWidget#fieldgroup {{
     background-color: rgba(0, 0, 0, 0.45);
-    border: 1px solid rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.07);
     border-radius: 12px;
+}}
+QWidget#fieldrow {{ background: transparent; border: none; }}
+QFrame#hsep {{ background-color: rgba(255, 255, 255, 0.06); border: none; min-height: 1px; max-height: 1px; }}
+QLabel#icontile {{
+    background-color: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.10);
+    border-radius: 12px;
+}}
+QLabel#detail_sub {{ color: #8f8f95; font-size: 12px; }}
+QLabel#navcount {{ color: #7a7a80; font-size: 11px; font-weight: 600; }}
+QLabel#navcount_on {{ color: #4a4a50; font-size: 11px; font-weight: 700; }}
+QWidget#segbox {{
+    background-color: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 16px;
 }}
 QWidget#banner {{
     background-color: rgba(255, 255, 255, 0.06);
@@ -359,4 +386,9 @@ QMessageBox QLabel {{ color: {text}; }}
 
 
 def stylesheet() -> str:
-    return QSS.format(mono=MONO, **P)
+    from mazevault.gui.glyphs import glyph_file
+    return QSS.format(mono=MONO, chevron=glyph_file("chevron_down", "#9a9aa0"),
+                      chevron_on=glyph_file("chevron_down", "#f2f2f4"),
+                      chevron_right=glyph_file("point", "#9a9aa0"),
+                      checkmark=glyph_file("check", "#000000", 3.2),
+                      check_menu=glyph_file("check", "#f2f2f4"), **P)

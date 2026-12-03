@@ -20,9 +20,15 @@ def label(text: str, name: str, wrap: bool = False) -> QLabel:
     return lb
 
 
+def icon_text(text: str) -> str:
+    """Button text that sits next to an icon. Qt has no icon-to-text spacing
+    in QSS, so a thin space keeps them apart."""
+    return f"\u2009 {text}" if text else text
+
+
 def button(text: str, name: str, icon: str | None = None, icon_color: str | None = None,
            tip: str | None = None) -> QPushButton:
-    b = QPushButton(text, objectName=name)
+    b = QPushButton(icon_text(text) if icon else text, objectName=name)
     if icon:
         colour = icon_color or ("#000000" if name in ("get", "get_lg") else
                                 "#bdbdc2" if name == "ghost" else "#f2f2f4")
@@ -151,6 +157,7 @@ class CopyButton(QPushButton):
     """Copies a value and says so for two seconds."""
 
     def __init__(self, text: str, value: str, primary: bool = False):
+        text = icon_text(text)
         super().__init__(text, objectName="get" if primary else "secondary")
         self._text = text
         self._value = value
@@ -168,7 +175,7 @@ class CopyButton(QPushButton):
     def _copy(self) -> None:
         QApplication.clipboard().setText(self._value)
         if self._text:
-            self.setText(t("btn_copied"))
+            self.setText(icon_text(t("btn_copied")))
         self._set_icon("check")
         self._reset.start()
 

@@ -9,14 +9,14 @@ from typing import Any, Callable
 
 from PyQt6.QtCore import QTimer, Qt, pyqtSignal
 from PyQt6.QtWidgets import (QCheckBox, QComboBox, QHBoxLayout, QLabel, QLineEdit,
-                             QPushButton, QStackedWidget, QVBoxLayout, QWidget)
+                             QPushButton, QSizePolicy, QStackedWidget, QVBoxLayout, QWidget)
 
 from mazevault.core import api, vault
 from mazevault.core.vault import AccountInfo, Session
 from mazevault.gui import worker
-from mazevault.gui.chrome import button, label
+from mazevault.gui.chrome import button, icon_text, label
 from mazevault.gui.glass import GlassFrame
-from mazevault.gui.glyphs import glyph_pixmap
+from mazevault.gui.glyphs import glyph, glyph_pixmap
 from mazevault.gui.i18n import err, t
 from mazevault.gui.icons import logo_pixmap
 from mazevault.gui.widgets import MIN_MASTER, PasswordEdit, PinPad, StrengthMeter
@@ -138,7 +138,7 @@ class WelcomePage(QWidget):
         top.addWidget(mark)
         top.addStretch(1)
         if can_go_back:
-            b = button(t("back"), "ghost", "restore")
+            b = button(t("back"), "ghost", "back")
             b.clicked.connect(self.back)
             top.addWidget(b, 0, Qt.AlignmentFlag.AlignTop)
         v.addLayout(top)
@@ -173,7 +173,7 @@ class LoginPage(QWidget):
         self.form = f = Form()
         head = QHBoxLayout()
         head.addWidget(label(t("login_title"), "dlg_title"), 1)
-        b = button(t("back"), "ghost", "restore")
+        b = button(t("back"), "ghost", "back")
         b.clicked.connect(self.back)
         head.addWidget(b)
         f.v.addLayout(head)
@@ -220,7 +220,7 @@ class LoginPage(QWidget):
         self.code.setMaxLength(64)
         row = QHBoxLayout()
         row.addWidget(self.code, 1)
-        self.send = button(t("tf_send_email"), "secondary", "note")
+        self.send = button(t("tf_send_email"), "secondary", "mail")
         self.send.clicked.connect(self._send_email)
         row.addWidget(self.send)
         v2.addWidget(label(t("tf_code"), "field"))
@@ -283,7 +283,7 @@ class LoginPage(QWidget):
             self.send.setVisible(self.provider.currentData() == api.TWO_FACTOR_EMAIL)
         else:
             ok = bool(self.otp.text().strip())
-        self.ok.setText(t("btn_login") if step == 0 else t("btn_verify"))
+        self.ok.setText(icon_text(t("btn_login") if step == 0 else t("btn_verify")))
         self.ok.setEnabled(ok and not self.form._busy)
 
     def _server(self) -> api.Server:
@@ -362,7 +362,7 @@ class LocalCreatePage(QWidget):
         self.form = f = Form()
         head = QHBoxLayout()
         head.addWidget(label(t("local_title"), "dlg_title"), 1)
-        b = button(t("back"), "ghost", "restore")
+        b = button(t("back"), "ghost", "back")
         b.clicked.connect(self.back)
         head.addWidget(b)
         f.v.addLayout(head)
@@ -494,9 +494,16 @@ class LockPage(QWidget):
 
     def _show(self, pin: bool) -> None:
         self.stack.setCurrentIndex(1 if pin else 0)
+        # A stack is as tall as its tallest page; let only the shown one count,
+        # or the password view gets the PIN pad's height as empty space.
+        for i in range(self.stack.count()):
+            pol = QSizePolicy.Policy.Preferred if i == self.stack.currentIndex() else QSizePolicy.Policy.Ignored
+            self.stack.widget(i).setSizePolicy(pol, pol)
+        self.stack.adjustSize()
         has_pin = bool(self.session and self.session.has_pin)
         self.toggle.setVisible(has_pin)
-        self.toggle.setText(t("use_master") if pin else t("use_pin"))
+        self.toggle.setText(icon_text(t("use_master") if pin else t("use_pin")))
+        self.toggle.setIcon(glyph("key" if pin else "pin", 15, "#bdbdc2"))
         if pin and self.session:
             self.tries.setText(t("pin_tries", n=self.session.pin_tries_left))
         QTimer.singleShot(0, lambda: (self.pad if pin else self.pw).setFocus())
