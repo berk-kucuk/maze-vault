@@ -31,7 +31,6 @@ src/
 .DS_Store
 
 # local tooling
-.claude/
 *.log
 
 # Vault exports and test servers must never end up in the repository.
